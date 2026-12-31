@@ -78,7 +78,7 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font
 </main>
 <div id="bar" hidden><div><button id="pause">Pause</button><button id="lap">Tour</button><button id="pk">Poche</button><button id="stop" class="stop">Fin</button></div></div>
 <div id="pocket" hidden><div class="k" id="pkl"></div><div class="v" id="pkv"></div><p>Appuie 2 secondes pour rouvrir</p></div>
-<main id="sum" hidden><header><h1 id="st"></h1></header><div id="smsg" role="status"></div><div class="card g3" id="sg"></div><div class="card" id="se"></div><div class="card"><h2>⏱️ Tours</h2><div id="sl"></div></div><div class="stack"><button id="exp" class="white">Exporter le GPX</button><button id="back">Retour</button><button id="del">Supprimer cette sortie</button></div></main>
+<main id="sum" hidden><header><h1 id="st"></h1></header><div id="smsg" role="status"></div><div class="card g3" id="sg"></div><div class="card" id="se"></div><div class="card"><h2>⏱️ Tours</h2><div id="sl"></div></div><div class="stack"><button id="atl" class="go">Envoyer dans Atomic Life</button><button id="exp" class="white">Exporter le GPX</button><button id="back">Retour</button><button id="del">Supprimer cette sortie</button></div></main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 {
@@ -351,7 +351,12 @@ function finish(){halt();const demo=R.demo;if(R.lap.d>20)doLap();const o={id:R.t
  let full=true;if(!demo&&o.d>50){const odo=store.get('odo',{velo:0,course:0});odo[o.mode]+=o.d;store.set('odo',odo);let h=[o,...store.get('hist',[])];h=h.slice(0,1000).map((x,i)=>i<15?x:{...x,pts:null});let n=14;while(!(full=store.set('hist',h))&&n>0){h=h.map((x,i)=>i<n?x:{...x,pts:null});n=n>1?n>>1:0}}
  store.set('live',null);R=null;if(demo){route=demoKeep;wx=null;wxT=0}summary(o);if(!full)say('smsg','Mémoire du téléphone pleine : exporte le GPX maintenant, cette sortie n’est pas gardée.')}
 const thin=p=>{const o=[];let l=null;for(const x of p)if(!l||x[4]-l[4]>=8||x===p.at(-1)){o.push(x);l=x}return o};
-function summary(o){cur=o;show('sum');say('smsg');const c=o.mode==='course',v=o.t?o.d/o.t:0;$('st').textContent=o.name;
+// Séance → Atomic Life : le code passe dans le lien, et il est copié en secours
+const ATL='https://claude.ai/artifact/N6PTidJUb9CHtStw8nbPfQ';
+const codeAL=o=>{const D=new Date(o.id),z=n=>String(n).padStart(2,'0');return['seance',o.mode,`${D.getFullYear()}${z(D.getMonth()+1)}${z(D.getDate())}`,z(D.getHours())+z(D.getMinutes()),Math.round(o.d),Math.round(o.t),Math.round(o.up),Math.round(o.kcal)].join('-')};
+$('atl').onclick=()=>{const o=cur,c=codeAL(o);navigator.clipboard?.writeText(c).catch(()=>{});const h=store.get('hist',[]),i=h.findIndex(x=>x.id===o.id);if(i>=0){h[i].al=1;store.set('hist',h)}o.al=1;$('atl').textContent='Renvoyer dans Atomic Life';
+ say('smsg','Dans Atomic Life, touche « Ajouter ». Si la séance n’apparaît pas, va dans Sport et colle le code : il est déjà copié.','ok');scrollTo(0,0);const a=document.createElement('a');a.href=ATL+'#'+c;a.target='_blank';a.rel='noopener';a.click()};
+function summary(o){cur=o;show('sum');say('smsg');$('atl').hidden=!!o.demo||o.d<100;$('atl').textContent=o.al?'Renvoyer dans Atomic Life':'Envoyer dans Atomic Life';const c=o.mode==='course',v=o.t?o.d/o.t:0;$('st').textContent=o.name;
  $('sg').innerHTML=[['Distance',nf(o.d/1000,2),'km'],['Temps',hms(o.t)],c?['Allure',pace(v),'/km']:['Moyenne',nf(v*3.6,1),'km/h'],['Montée',nf(o.up),'m'],['Descente',nf(o.down),'m'],['Calories',nf(o.kcal),'kcal'],...(c?[]:[['Watts moyens',nf(o.t?o.j/o.t:0),'W'],['Vitesse max',nf(o.vmax*3.6,1),'km/h'],['Énergie',nf(o.j/1000),'kJ']])].map(cell).join('');
  $('se').hidden=!o.goal;$('se').innerHTML=o.goal?`<h2>🎯 Bilan du coach</h2><p>${o.gt?esc(o.gt):nf(o.kcal)+' kcal sur '+o.goal+'.'}</p>`+(o.eff||[]).map((e,i)=>`<div class="row"><span>${e.ok?'✅':'➖'} Effort ${i+1}, ${esc(e.l)}<br><small>visé ${esc(e.t)}</small></span><b>${esc(e.a)}</b></div>`).join(''):'';$('sl').innerHTML=lapT(o.laps,o.mode);$('exp').hidden=!o.pts?.length;$('del').hidden=o.demo;$('del').textContent='Supprimer cette sortie'}
 $('exp').onclick=async()=>{const o=cur,x=`<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Col et bitume" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>${esc(o.name)}</name><type>${o.mode==='course'?'running':'cycling'}</type><trkseg>${o.pts.map(p=>`<trkpt lat="${p[0]}" lon="${p[1]}">${p[2]!=null?`<ele>${p[2]}</ele>`:''}<time>${new Date(p[3]).toISOString()}</time></trkpt>`).join('')}</trkseg></trk></gpx>`;
