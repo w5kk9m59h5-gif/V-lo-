@@ -1,0 +1,3 @@
+Modèle vocal français : Kroko ASR, Banafo (https://huggingface.co/Banafo/Kroko-ASR), modèle communautaire CC-BY-SA, converti par sherpa-onnx.
+onnxruntime-web : Microsoft, licence MIT.
+Voix du coach : Piper, voix fr_FR siwis (corpus SIWIS, CC-BY 4.0).
