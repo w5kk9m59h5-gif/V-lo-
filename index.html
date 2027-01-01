@@ -102,7 +102,7 @@ const say=(id,t,c='err')=>{const e=$(id);e.replaceChildren();if(t){const d=docum
 let cfg={mode:'velo',kg:85,bk:10,bt:'route',vo:'course',f:{},...store.get('cfg',{})},route=null,R=null,watch=null,tick=null,lock=null,demoT=null,map,dot,trk,rl,follow=true,wx=null,wxT=0,sel=null,cur=null;
 
 if(cfg.run?.f===1500)cfg.run.f=1000;if(cfg.kg===88&&!cfg.m1)cfg.kg=85;cfg.m1=1;
-cfg.goal={velo:{on:true,k:750,min:60,by:'w'},course:{on:true,k:750,min:60,by:'v'},...cfg.goal};cfg.goal.velo.m2??=90;cfg.goal.velo.s??='cal';cfg.goal.velo.w??=250;cfg.goal.course.s??='cal';cfg.goal.course.p??=360;
+cfg.goal={velo:{on:true,k:650,min:60,by:'w'},course:{on:true,k:750,min:60,by:'v'},...cfg.goal};if(!cfg.m2){if(cfg.goal.velo.k===750&&cfg.goal.velo.min===60)cfg.goal.velo.k=650;cfg.m2=1}cfg.goal.velo.m2??=90;cfg.goal.velo.s??='cal';cfg.goal.velo.w??=250;cfg.goal.course.s??='cal';cfg.goal.course.p??=360;
 /* ---------- parcours ---------- */
 function build(name,pts){ // pts {lat,lon,ele}
  pts=pts.filter((p,i)=>!i||hav(pts[i-1],p)>.5);if(pts.length<2)throw Error('Parcours trop court.');
@@ -166,11 +166,11 @@ const BT={route:{crr:.005,cda:.34},gravel:{crr:.0075,cda:.39},vtt:{crr:.011,cda:
 function watts(v,g,acc,head,alt,temp){const b=BT[cfg.bt]||BT.route,m=+cfg.kg+ +cfg.bk,th=Math.atan(g),rho=101325*Math.exp(-alt/8400)/(287*(temp+273.15));
  let hw=0;if(wx&&head!=null)hw=wx.wind*.55*Math.cos((wx.dir-head)*rad); // vent à 10 m ramené à hauteur du cycliste
  const va=v+hw;return clamp((m*9.81*(Math.sin(th)+b.crr*Math.cos(th))+.5*rho*b.cda*va*Math.abs(va)+m*acc)*v/.975,0,1500)}
-const runKcal=(v,g)=>{const m=v*60;return(.2*m+.9*m*clamp(g,0,.25)+3.5)*cfg.kg/200/60}; // formule ACSM, kcal/s
+const runKcal=(v,g)=>{const m=v*60;return(.2*m+.9*m*clamp(g,0,.25)+3.5)*cfg.kg/200/60*.94}; // formule ACSM, kcal/s, recalée sur la Suunto 2026 : 16 079 kcal pour 179 km, soit 90 kcal/km
 const K2W=4184*.23/60; // kcal par minute vers watts
 const speedFor=(mode,km,g,alt)=>{let a=0,b=mode==='velo'?20:7;const f=v=>mode==='velo'?watts(v,g,0,R?.head,alt||0,wx?.temp??15)/K2W:runKcal(v,g)*60;for(let i=0;i<30;i++){const m=(a+b)/2;f(m)<km?a=m:b=m}return a};
-// Repère : Kinomap 17 669 kcal en 26,1 h, ou mieux si une sortie d'au moins 20 min fait plus
-const base=m=>Math.max(m==='velo'?17669/26.1/60:0,...store.get('hist',[]).filter(o=>o.mode===m&&o.t>=1200).map(o=>o.kcal/o.t*60));
+// Repères en kcal/h. Vélo : milieu entre Suunto 2026 (15 500 kcal en 28 h 52, 537/h) et Kinomap (17 669 en 26,1 h, 677/h). Course : Suunto 2026 (784/h). Ou mieux si une sortie d'au moins 20 min fait plus
+const base=m=>Math.max((m==='velo'?607:784)/60,...store.get('hist',[]).filter(o=>o.mode===m&&o.t>=1200).map(o=>o.kcal/o.t*60));
 function level(m,km){const b=base(m);if(!b)return'Je pourrai juger si c’est réaliste après ta première course de 20 minutes.';const x=km/b;return x<.9?'Tranquille par rapport à ton niveau.':x<=1.06?'C’est ton rythme habituel.':x<=1.22?'Solide, mais jouable.':x<=1.38?'Très dur. Monte plutôt par paliers de 50 kcal.':'Hors de portée pour l’instant, vise moins haut.'}
 const cible=(m,by,km,g,alt,voice)=>{if(by==='w')return`${Math.round(km*K2W/5)*5} watts`;const v=speedFor(m,km,g,alt);if(m==='velo')return`${nf(v*3.6)} km${voice?' heure':'/h'}`;const t=Math.round(1000/v/5)*5;return voice?`${t/60|0} minutes${t%60?' '+t%60:''} au kilomètre`:pace(1000/t)+' /km'};
 /* ---------- course : 5 km, 10 km, longue, libre ---------- */
